@@ -1,0 +1,8 @@
+{"name": "Athena sends",
+"on": {"schedule": [{"cron": "*/15 * * * *"}], "workflow_dispatch": {}},
+"concurrency": {"group": "athena-sends", "cancel-in-progress": false},
+"jobs": {"send": {"runs-on": "ubuntu-latest", "timeout-minutes": 50, "steps": [
+{"uses": "actions/checkout@v4", "with": {"repository": "generalemmanuelarichard-source/Athena", "token": "${{ secrets.DATA_TOKEN }}", "path": "data"}},
+{"working-directory": "data", "run": "pip install requests -q && mkdir -p state && (python3 scheduler.py > state/last_run.log 2>&1 || echo FAILED >> state/last_run.log)", "env": {"INBOXES": "${{ secrets.INBOXES }}", "LIVE": "${{ secrets.SCHEDULER_LIVE }}", "TELEGRAM_BOT_TOKEN": "${{ secrets.TELEGRAM_BOT_TOKEN }}", "TELEGRAM_CHAT_ID": "${{ secrets.TELEGRAM_CHAT_ID }}"}},
+{"if": "always()", "working-directory": "data", "run": "git config user.name Athena && git config user.email athena@users.noreply.github.com && git add state && (git commit -m sched && git pull --rebase && git push || true)"}
+]}}}
